@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>１０を　つくろう</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
+            background-color: #fff9f0;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        #start-screen, #game-screen, #result-screen {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            box-sizing: border-box;
+            border: 4px solid #eee;
+        }
+
+        .hidden { display: none !important; }
+
+        h1 { color: #d84315; margin-bottom: 40px; font-size: 3rem; letter-spacing: 0.2rem; }
+        
+        .mode-btn {
+            display: block;
+            width: 80%;
+            max-width: 350px;
+            margin: 20px auto;
+            padding: 20px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.1s;
+            touch-action: manipulation;
+        }
+        
+        #btn-start { background-color: #4caf50; box-shadow: 0 8px 0 #2e7d32; }
+        #btn-miss { background-color: #f44336; box-shadow: 0 8px 0 #b71c1c; }
+        #restart-btn { background-color: #2196f3; box-shadow: 0 8px 0 #0d47a1; }
+        
+        .mode-btn:active { transform: translateY(6px); box-shadow: none; }
+        .mode-btn:disabled { background-color: #ccc; box-shadow: none; cursor: default; }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 25px;
+            padding: 0 20px;
+        }
+
+        .game-container {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            min-height: 400px;
+            background: #fdfdfd;
+            border-radius: 20px;
+            padding: 20px;
+            position: relative;
+            border: 2px solid #f0f0f0;
+        }
+
+        .right-area {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            width: 340px;
+        }
+
+        .ten-frame-slot {
+            width: 300px;
+            height: 120px;
+            border: 4px solid #555555;
+            border-radius: 12px;
+            position: relative;
+            background: #fff;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .grid-cell {
+            border: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .dot {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            box-shadow: 1px 2px 4px rgba(0,0,0,0.2);
+            box-sizing: border-box;
+        }
+        .dot.orange { background-color: #ff6b21; }
+        .dot.blue { background-color: #2196f3; }
+
+        .choice-frame {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            width: 300px;
+            height: 120px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .piece-cell {
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(33, 150, 243, 0.1);
+            border: 3px solid #2196f3;
+        }
+
+        .piece-cell.border-r-none { border-right: none; }
+        .piece-cell.border-l-none { border-left: none; }
+        .piece-cell.border-b-none { border-bottom: none; }
+        .piece-cell.border-t-none { border-top: none; }
+
+        .draggable-block {
+            cursor: grab;
+            touch-action: none;
+            z-index: 10;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.15));
+        }
+        .dragging { opacity: 0.8; z-index: 100; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.3)); }
+
+        .score-display { font-size: 4rem; color: #d84315; margin-bottom: 20px; font-weight: bold; }
+        .comment { font-size: 2rem; margin-bottom: 40px; font-weight: bold; }
+
+        @keyframes correct-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .ans-correct { animation: correct-pop 0.5s ease; border-color: #4caf50; background-color: #e8f5e9; }
+        
+        .feedback-mark {
+            position: absolute;
+            font-size: 150px;
+            font-weight: bold;
+            z-index: 200;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1>１０を　つくろう</h1>
+        <button id="btn-start" class="mode-btn">スタート</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+        <div class="header-info">
+            <div id="current-question">だい 1 もん</div>
+            <div id="current-score">てんすう: 0</div>
+        </div>
+        
+        <div class="game-container">
+            <div id="drop-zone" class="ten-frame-slot"></div>
+            <div id="choices-area" class="right-area"></div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2 style="font-size: 2.5rem;">けっか</h2>
+        <div id="score-text" class="score-display">0 / 10 てん</div>
+        <div id="result-comment" class="comment">がんばるぞ！</div>
+        
+        <button id="btn-miss" class="mode-btn">ミスもん</button>
+        <button id="restart-btn" class="mode-btn">さいしょから</button>
+    </div>
+
+    <script>
+        var audioCtx = null;
+        
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.log("AudioContext blocked");
+            }
+        }
+
+        function playSfx(type) {
+            initAudio();
+            if (!audioCtx) return;
+            try {
+                var osc = audioCtx.createOscillator();
+                var gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'ok') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+                } else {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime + 0.1);
+                    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+                }
+            } catch (e) {
+                console.log("SFX error:", e);
+            }
+        }
+
+        var questionIndex = 0;
+        var score = 0;
+        var missedList = []; 
+        var isMissMode = false;
+        var currentQuestions = []; 
+
+        var leftValue = 0;
+        var activeDragElement = null;
+        var startX, startY, initialX, initialY;
+
+        var gameStarted = false;
+
+        function handleStartBtn() {
+            if(gameStarted) return;
+            gameStarted = true;
+            initAudio();
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            startGame();
+        }
+
+        function startMissedQuestions() {
+            if (missedList.length === 0) return;
+            initAudio();
+            
+            currentQuestions = [];
+            for (var i = 0; i < missedList.length; i++) {
+                currentQuestions.push(missedList[i]);
+            }
+            missedList = [];
+            questionIndex = 0;
+            score = 0;
+            isMissMode = true;
+            
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            nextQuestion();
+        }
+
+        function startGame() {
+            isMissMode = false;
+            questionIndex = 0;
+            score = 0;
+            missedList = [];
+            
+            currentQuestions = [];
+            for (var i = 0; i < 10; i++) {
+                currentQuestions.push(Math.floor(Math.random() * 9) + 1);
+            }
+            
+            nextQuestion();
+        }
+
+        function createPuzzlePieceHTML(count) {
+            var html = '<div class="choice-frame" data-value="' + count + '">';
+            var isPiece = [false, false, false, false, false, false, false, false, false, false];
+            
+            var filled = 0;
+            for (var i = 9; i >= 0; i--) {
+                if (filled < count) {
+                    isPiece[i] = true;
+                    filled++;
+                }
+            }
+
+            for (var i = 0; i < 10; i++) {
+                if (isPiece[i]) {
+                    var classes = ['piece-cell'];
+                    if (i !== 4 && i !== 9 && isPiece[i + 1]) classes.push('border-r-none');
+                    if (i !== 0 && i !== 5 && isPiece[i - 1]) classes.push('border-l-none');
+                    if (i < 5 && isPiece[i + 5]) classes.push('border-b-none');
+                    if (i >= 5 && isPiece[i - 5]) classes.push('border-t-none');
+
+                    html += '<div class="' + classes.join(' ') + '">';
+                    html += '<div class="dot blue"></div>';
+                    html += '</div>';
+                } else {
+                    html += '<div style="box-sizing:border-box;"></div>';
+                }
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function nextQuestion() {
+            try {
+                if (questionIndex >= currentQuestions.length) {
+                    showResult();
+                    return;
+                }
+
+                leftValue = currentQuestions[questionIndex];
+                var correctValue = 10 - leftValue;
+
+                document.getElementById('current-question').innerText = 'だい ' + (questionIndex + 1) + ' もん';
+                document.getElementById('current-score').innerText = 'てんすう: ' + score;
+
+                var dropZone = document.getElementById('drop-zone');
+                dropZone.innerHTML = '';
+                dropZone.className = 'ten-frame-slot';
+                for(var i=0; i<10; i++){
+                    var cell = document.createElement('div');
+                    cell.className = 'grid-cell';
+                    if(i < leftValue) cell.innerHTML = '<div class="dot orange"></div>';
+                    dropZone.appendChild(cell);
+                }
+
+                var choices = [correctValue];
+                while (choices.length < 3) {
+                    var dummy = Math.floor(Math.random() * 9) + 1;
+                    if (choices.indexOf(dummy) === -1) {
+                        choices.push(dummy);
+                    }
+                }
+                
+                choices.sort(function() { return Math.random() - 0.5; });
+
+                var choicesArea = document.getElementById('choices-area');
+                choicesArea.innerHTML = '';
+                
+                for (var j = 0; j < choices.length; j++) {
+                    var val = choices[j];
+                    var wrapper = document.createElement('div');
+                    wrapper.className = 'draggable-block';
+                    wrapper.innerHTML = createPuzzlePieceHTML(val);
+                    wrapper.setAttribute('data-value', val);
+                    
+                    wrapper.addEventListener('mousedown', dragStart);
+                    wrapper.addEventListener('touchstart', dragStart, { passive: false });
+                    choicesArea.appendChild(wrapper);
+                }
+            } catch (e) {
+                console.error("nextQuestion error", e);
+            }
+        }
+
+        function dragStart(e) {
+            if (activeDragElement) return;
+            initAudio();
+            
+            activeDragElement = e.currentTarget;
+            activeDragElement.classList.add('dragging');
+
+            var pageX = e.type === 'touchstart' ? e.touches[0].pageX : e.pageX;
+            var pageY = e.type === 'touchstart' ? e.touches[0].pageY : e.pageY;
+            var rect = activeDragElement.getBoundingClientRect();
+            
+            initialX = rect.left + window.scrollX;
+            initialY = rect.top + window.scrollY;
+            startX = pageX - initialX;
+            startY = pageY - initialY;
+
+            activeDragElement.style.position = 'fixed';
+            activeDragElement.style.left = rect.left + 'px';
+            activeDragElement.style.top = rect.top + 'px';
+
+            if (e.type === 'touchstart') {
+                document.addEventListener('touchmove', dragMove, { passive: false });
+                document.addEventListener('touchend', dragEnd);
+            } else {
+                document.addEventListener('mousemove', dragMove);
+                document.addEventListener('mouseup', dragEnd);
+            }
+        }
+
+        function dragMove(e) {
+            if (!activeDragElement) return;
+            e.preventDefault();
+            var pageX = e.type === 'touchmove' ? e.touches[0].pageX : e.pageX;
+            var pageY = e.type === 'touchmove' ? e.touches[0].pageY : e.pageY;
+            
+            activeDragElement.style.left = (pageX - startX - window.scrollX) + 'px';
+            activeDragElement.style.top = (pageY - startY - window.scrollY) + 'px';
+        }
+
+        function dragEnd() {
+            if (!activeDragElement) return;
+            var rect = activeDragElement.getBoundingClientRect();
+            var dz = document.getElementById('drop-zone');
+            var dzRect = dz.getBoundingClientRect();
+
+            var isOver = (
+                rect.left + rect.width/2 > dzRect.left && rect.left + rect.width/2 < dzRect.right &&
+                rect.top + rect.height/2 > dzRect.top && rect.top + rect.height/2 < dzRect.bottom
+            );
+
+            var val = parseInt(activeDragElement.getAttribute('data-value'));
+            var correctVal = 10 - leftValue;
+
+            document.removeEventListener('mousemove', dragMove);
+            document.removeEventListener('mouseup', dragEnd);
+            document.removeEventListener('touchmove', dragMove);
+            document.removeEventListener('touchend', dragEnd);
+
+            if (isOver) {
+                if (val === correctVal) {
+                    score++;
+                    playSfx('ok');
+                    showFeedback('○', '#4caf50');
+                    dz.classList.add('ans-correct');
+                    dz.innerHTML = '';
+                    for(var i=0; i<10; i++){
+                        var cell = document.createElement('div');
+                        cell.className = 'grid-cell';
+                        cell.innerHTML = '<div class="dot ' + (i < leftValue ? 'orange' : 'blue') + '"></div>';
+                        dz.appendChild(cell);
+                    }
+                    activeDragElement.remove();
+                } else {
+                    playSfx('ng');
+                    showFeedback('×', '#f44336');
+                    if (missedList.indexOf(leftValue) === -1) missedList.push(leftValue);
+                    activeDragElement.remove();
+                }
+                activeDragElement = null;
+                questionIndex++;
+                setTimeout(nextQuestion, 1000);
+            } else {
+                activeDragElement.style.transition = 'all 0.3s';
+                activeDragElement.style.left = (initialX - window.scrollX) + 'px';
+                activeDragElement.style.top = (initialY - window.scrollY) + 'px';
+                var el = activeDragElement;
+                setTimeout(function() {
+                    if (el) {
+                        el.style.transition = '';
+                        el.style.position = 'relative';
+                        el.style.left = ''; el.style.top = '';
+                        el.classList.remove('dragging');
+                    }
+                }, 300);
+                activeDragElement = null;
+            }
+        }
+
+        function showFeedback(mark, color) {
+            var f = document.createElement('div');
+            f.className = 'feedback-mark';
+            f.innerText = mark;
+            f.style.color = color;
+            document.body.appendChild(f);
+            f.style.left = (window.innerWidth/2 - 75) + 'px';
+            f.style.top = (window.innerHeight/2 - 100) + 'px';
+            setTimeout(function() { f.remove(); }, 800);
+        }
+
+        function showResult() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            var total = currentQuestions.length;
+            document.getElementById('score-text').innerText = score + ' / ' + total + ' てん';
+            
+            var commentEl = document.getElementById('result-comment');
+            if (score === total) {
+                commentEl.innerText = "おめでとう！パーフェクト";
+                commentEl.style.color = "#e91e63";
+            } else if (score >= total * 0.5) {
+                commentEl.innerText = "もうすこし！";
+                commentEl.style.color = "#ff9800";
+            } else {
+                commentEl.innerText = "がんばるぞ！";
+                commentEl.style.color = "#3f51b5";
+            }
+
+            document.getElementById('btn-miss').disabled = (missedList.length === 0);
+        }
+
+        // ==========================================
+        // 【最重要修正箇所】
+        // 読み込み待ちをせず、直接HTML要素にイベントをバインドします
+        // ==========================================
+        var startBtn = document.getElementById('btn-start');
+        if (startBtn) {
+            startBtn.onclick = handleStartBtn;
+            startBtn.ontouchstart = function(e) {
+                e.preventDefault();
+                handleStartBtn();
+            };
+        }
+
+        var missBtn = document.getElementById('btn-miss');
+        if (missBtn) {
+            missBtn.onclick = startMissedQuestions;
+            missBtn.ontouchstart = function(e) {
+                e.preventDefault();
+                startMissedQuestions();
+            };
+        }
+
+        var restartBtn = document.getElementById('restart-btn');
+        if (restartBtn) {
+            restartBtn.onclick = function() { location.reload(); };
+            restartBtn.ontouchstart = function(e) {
+                e.preventDefault();
+                location.reload();
+            };
+        }
+    </script>
+</body>
+</html>

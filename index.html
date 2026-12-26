@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>１０を　つくろう</title>
     <style>
+        :root {
+            /* 枠（左）と選択肢（右）が横並びでも収まる幅。最大は従来の300px */
+            --frame-w: min(300px, calc((100vw - 170px) / 2));
+        }
+
+        html, body { max-width: 100%; overflow-x: hidden; }
+
         body {
             font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', sans-serif;
             background-color: #fff9f0;
@@ -35,15 +42,16 @@
 
         .hidden { display: none !important; }
 
-        h1 { color: #d84315; margin-bottom: 40px; font-size: 3rem; letter-spacing: 0.2rem; }
+        h1 { color: #d84315; margin-bottom: 40px; font-size: clamp(2rem, 9vw, 3rem); letter-spacing: 0.1em; white-space: nowrap; }
         
         .mode-btn {
             display: block;
             width: 80%;
-            max-width: 350px;
+            max-width: min(350px, 100%);
             margin: 20px auto;
-            padding: 20px;
-            font-size: 1.8rem;
+            padding: 20px 12px;
+            font-size: clamp(1.4rem, 6vw, 1.8rem);
+            box-sizing: border-box;
             font-weight: bold;
             color: white;
             border: none;
@@ -73,12 +81,15 @@
             display: flex;
             justify-content: space-around;
             align-items: center;
-            min-height: 400px;
+            /* ドラッグで選択肢が浮いても高さが縮んで画面全体がずれないようにする */
+            min-height: calc(var(--frame-w) * 1.2 + 80px);
             background: #fdfdfd;
             border-radius: 20px;
             padding: 20px;
             position: relative;
             border: 2px solid #f0f0f0;
+            box-sizing: border-box;
+            max-width: 100%;
         }
 
         .right-area {
@@ -86,12 +97,15 @@
             flex-direction: column;
             gap: 20px;
             align-items: center;
-            width: 340px;
+            width: auto;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .ten-frame-slot {
-            width: 300px;
-            height: 120px;
+            width: var(--frame-w);
+            height: calc(var(--frame-w) * 0.4);
+            flex: none;
             border: 4px solid #555555;
             border-radius: 12px;
             position: relative;
@@ -113,8 +127,11 @@
         }
 
         .dot {
-            width: 45px;
-            height: 45px;
+            width: 76%;
+            max-width: 45px;
+            aspect-ratio: 1 / 1;
+            height: auto;
+            flex: none;
             border-radius: 50%;
             border: 2px solid #fff;
             box-shadow: 1px 2px 4px rgba(0,0,0,0.2);
@@ -127,8 +144,8 @@
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             grid-template-rows: repeat(2, 1fr);
-            width: 300px;
-            height: 120px;
+            width: var(--frame-w);
+            height: calc(var(--frame-w) * 0.4);
             box-sizing: border-box;
             position: relative;
         }
@@ -148,6 +165,10 @@
         .piece-cell.border-t-none { border-top: none; }
 
         .draggable-block {
+            width: var(--frame-w);
+            height: calc(var(--frame-w) * 0.4);
+            flex: none;
+            box-sizing: border-box;
             cursor: grab;
             touch-action: none;
             z-index: 10;
@@ -165,6 +186,34 @@
         }
         .ans-correct { animation: correct-pop 0.5s ease; border-color: #4caf50; background-color: #e8f5e9; }
         
+        /* スマホ: 左の枠を上、選択肢を下に縦並びにし、画面の高さにも収める */
+        @media (max-width: 640px) {
+            :root {
+                --frame-w: min(272px, 82vw, 33dvh);
+            }
+            body { padding: 8px; }
+            #start-screen, #game-screen, #result-screen {
+                padding: 18px 12px;
+                border-radius: 24px;
+            }
+            h1 { margin-bottom: 24px; }
+            .header-info {
+                font-size: 1.3rem;
+                margin-bottom: 14px;
+                padding: 0 4px;
+            }
+            .game-container {
+                flex-direction: column;
+                justify-content: flex-start;
+                gap: 14px;
+                min-height: calc(var(--frame-w) * 1.6 + 62px);
+                padding: 12px 8px;
+            }
+            .right-area { gap: 12px; }
+            .score-display { font-size: clamp(2.4rem, 12vw, 4rem); }
+            .comment { font-size: clamp(1.4rem, 7vw, 2rem); margin-bottom: 24px; }
+        }
+
         .feedback-mark {
             position: absolute;
             font-size: 150px;
